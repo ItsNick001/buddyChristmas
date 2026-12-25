@@ -6,9 +6,13 @@ const lockForm = document.getElementById('lockForm');
 const passcodeInput = document.getElementById('passcodeInput');
 const lockError = document.getElementById('lockError');
 const cardMessage = document.getElementById('card-message');
+const putBackBtn = document.getElementById('putBackBtn');
 
 let actualCode = '';
 let maskTimer;
+let hasUnlocked = false;
+let isAnimating = false;
+let unlockStickerTimer;
 
 function renderPasscode(showLast = true) {
     if (!actualCode.length) {
@@ -48,6 +52,19 @@ function spawnConfetti() {
 }
 
 gift.addEventListener('click', () => {
+    if (isAnimating || gift.classList.contains('open')) return;
+    isAnimating = true;
+
+    if (hasUnlocked) {
+        lockForm.hidden = true;
+        cardMessage.hidden = false;
+        card.scrollTop = 0;
+    } else {
+        lockForm.hidden = false;
+        cardMessage.hidden = true;
+    }
+
+    card.classList.remove('closing');
     gift.classList.add('open');
     card.classList.add('show');
     document.body.classList.add('opened');
@@ -57,7 +74,18 @@ gift.addEventListener('click', () => {
         hint.classList.add('hide');
     }
 
-    setTimeout(() => passcodeInput.focus(), 700);
+    clearTimeout(unlockStickerTimer);
+    if (hasUnlocked) {
+        unlockStickerTimer = setTimeout(() => {
+            document.body.classList.add('unlocked');
+        }, 550);
+    } else {
+        setTimeout(() => passcodeInput.focus(), 700);
+    }
+
+    setTimeout(() => {
+        isAnimating = false;
+    }, 1100);
 });
 
 passcodeInput.addEventListener('keydown', (e) => {
@@ -104,6 +132,7 @@ lockForm.addEventListener('submit', (e) => {
         lockForm.hidden = true;
         cardMessage.hidden = false;
         document.body.classList.add('unlocked');
+        hasUnlocked = true;
         card.scrollTop = 0;
         spawnConfetti();
         setTimeout(spawnConfetti, 250);
@@ -116,4 +145,30 @@ lockForm.addEventListener('submit', (e) => {
         renderPasscode(false);
         passcodeInput.focus();
     }
+});
+
+putBackBtn.addEventListener('click', () => {
+    if (isAnimating) return;
+    isAnimating = true;
+
+    clearTimeout(unlockStickerTimer);
+    document.body.classList.remove('unlocked');
+
+    card.classList.add('closing');
+    card.classList.remove('show');
+
+    setTimeout(() => {
+        gift.classList.remove('open');
+        document.body.classList.remove('opened');
+        card.scrollTop = 0;
+
+        if (hint) {
+            hint.classList.remove('hide');
+        }
+    }, 350);
+
+    setTimeout(() => {
+        card.classList.remove('closing');
+        isAnimating = false;
+    }, 950);
 });
